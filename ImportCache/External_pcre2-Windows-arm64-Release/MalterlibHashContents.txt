@@ -11,7 +11,8 @@ Import.CMake_CacheExcludePatterns: [
 	*/CMakeCache.txt,
 	*/MalterlibFullRebuildVersion,
 	*/.NoDartCoverage,
-	*/compile_commands.json
+	*/compile_commands.json,
+	*/.ninja_build_lock*
 ]
 
 Import.CMake_CacheReplaceContents: [
@@ -159,6 +160,34 @@ Import.CMake_CacheReplaceContents: [
 		"ApplyToPaths": false,
 		"ExcludeFilePatterns": [],
 		"FilePatterns": [],
+		"Find": ,
+		"Replace": "MToolCMake"
+	},
+	{
+		"ApplyToPaths": false,
+		"ExcludeFilePatterns": [],
+		"FilePatterns": [],
+		"Find": ,
+		"Replace": "MToolCTest"
+	},
+	{
+		"ApplyToPaths": false,
+		"ExcludeFilePatterns": [],
+		"FilePatterns": [],
+		"Find": ,
+		"Replace": "MToolCTest"
+	},
+	{
+		"ApplyToPaths": false,
+		"ExcludeFilePatterns": [],
+		"FilePatterns": [],
+		"Find": ,
+		"Replace": "MToolCTest"
+	},
+	{
+		"ApplyToPaths": false,
+		"ExcludeFilePatterns": [],
+		"FilePatterns": [],
 		"Find": "/opt/local/bin/",
 		"Replace": ""
 	},
@@ -244,6 +273,7 @@ Import.CMake_Variables: [
 	OPENSSL_FOUND=TRUE,
 	OpenSSL_FOUND=TRUE,
 	DISABLE_OPENSSL_WINDOWS=TRUE,
+	OPENSSL_PROVIDED=TRUE,
 	PCRE2_BUILD_PCRE2GREP=OFF,
 	PCRE2_BUILD_TESTS=OFF,
 	PCRE2_STATIC_RUNTIME=ON
@@ -253,3 +283,8 @@ Import.CMake_IncludeInHash: [
 ]
 
 Import.CMake_IntermediateName: External_pcre2
+Import.CMake_CacheIncludePatterns: [
+	*/CMakeFiles/*.rule,
+	*.app/Contents/Info.plist
+]
+

@@ -1,14 +1,15 @@
 Property.CMakeOutputPath_PCRE2: string = `@('.'->MakeAbsolute())`->MakeAbsolute()
 %Target "Lib_PCRE2_pcre2-8-static"
 {
+	Target.CLanguage "GNU17"
 	Compile
 	{
 		!!Compile.Type "C"
 		SearchPath += [
 			`@('.'->MakeAbsolute())/interface`->MakeAbsolute(),
-			`@(CMakeIntermediateDirectory)/External_pcre2`->MakeAbsolute(),
+			`@(CMakeIntermediateDirectory)/External_pcre2/interface`->MakeAbsolute(),
 			`@('.'->MakeAbsolute())/src`->MakeAbsolute(),
-			`@(CMakeIntermediateDirectory)/External_pcre2`->MakeAbsolute(),
+			`@(CMakeIntermediateDirectory)/External_pcre2/src`->MakeAbsolute(),
 			`@('../../../../External/pcre2'->MakeAbsolute())/src`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
@@ -16,9 +17,12 @@ Property.CMakeOutputPath_PCRE2: string = `@('.'->MakeAbsolute())`->MakeAbsolute(
 			"PCRE2_CODE_UNIT_WIDTH=8",
 			"PCRE2_DEBUG",
 			"PCRE2_STATIC",
+			"WIN32",
 			"_CRT_SECURE_NO_DEPRECATE",
-			"_CRT_SECURE_NO_WARNINGS"
+			"_CRT_SECURE_NO_WARNINGS",
+			"_WINDOWS"
 		]
+		CLanguage "GNU17"
 	}
 	Property.MalterlibTargetNameType "Normal"
 	Compile.AllowNonExisting true
@@ -28,7 +32,8 @@ Property.CMakeOutputPath_PCRE2: string = `@('.'->MakeAbsolute())`->MakeAbsolute(
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "PCRE2_pcre2-8-static"
-	Target.BaseFileName "pcre2-8-static"
+	Target.FileExtension ".lib"
+	Target.BaseFileName "pcre2-8-staticd"
 	%Group "Windows"
 	{
 		%Group "x64"
@@ -178,14 +183,15 @@ Property.CMakeOutputPath_PCRE2: string = `@('.'->MakeAbsolute())`->MakeAbsolute(
 }
 %Target "Lib_PCRE2_pcre2-posix-static"
 {
+	Target.CLanguage "GNU17"
 	Compile
 	{
 		!!Compile.Type "C"
 		SearchPath += [
 			`@('.'->MakeAbsolute())/interface`->MakeAbsolute(),
-			`@(CMakeIntermediateDirectory)/External_pcre2`->MakeAbsolute(),
+			`@(CMakeIntermediateDirectory)/External_pcre2/interface`->MakeAbsolute(),
 			`@('.'->MakeAbsolute())/src`->MakeAbsolute(),
-			`@(CMakeIntermediateDirectory)/External_pcre2`->MakeAbsolute(),
+			`@(CMakeIntermediateDirectory)/External_pcre2/src`->MakeAbsolute(),
 			`@('../../../../External/pcre2'->MakeAbsolute())/src`->MakeAbsolute()
 		]
 		PreprocessorDefines += [
@@ -193,9 +199,12 @@ Property.CMakeOutputPath_PCRE2: string = `@('.'->MakeAbsolute())`->MakeAbsolute(
 			"PCRE2_CODE_UNIT_WIDTH=8",
 			"PCRE2_DEBUG",
 			"PCRE2_STATIC",
+			"WIN32",
 			"_CRT_SECURE_NO_DEPRECATE",
-			"_CRT_SECURE_NO_WARNINGS"
+			"_CRT_SECURE_NO_WARNINGS",
+			"_WINDOWS"
 		]
+		CLanguage "GNU17"
 	}
 	Property.MalterlibTargetNameType "Normal"
 	Compile.AllowNonExisting true
@@ -205,7 +214,8 @@ Property.CMakeOutputPath_PCRE2: string = `@('.'->MakeAbsolute())`->MakeAbsolute(
 	}
 	Target.Type "StaticLibrary"
 	Target.BaseName "PCRE2_pcre2-posix-static"
-	Target.BaseFileName "pcre2-posix-static"
+	Target.FileExtension ".lib"
+	Target.BaseFileName "pcre2-posix-staticd"
 	%Group "Windows"
 	{
 		%Group "x64"
@@ -231,6 +241,7 @@ Property.CMakeOutputPath_PCRE2: string = `@('.'->MakeAbsolute())`->MakeAbsolute(
 	}
 	%Dependency "Lib_PCRE2_pcre2-8-static"
 	{
+		Dependency.CompileAfterGenerated true
 		Dependency.Indirect true
 		Dependency.IndirectOrdered true
 	}
