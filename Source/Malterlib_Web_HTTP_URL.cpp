@@ -186,7 +186,28 @@ namespace NMib::NWeb::NHTTP
 
 			aint iHostStart = iUserPassHostStart;
 
-			aint iUserPassAtMark = URL.f_Find(iUserPassHostStart, "@", iPathStartSlash - iUserPassHostStart);
+			// A bracketed host can contain a literal '@'. Percent-escaping brackets within the host value and '@' within
+			// userinfo lets '@[' mark the end of userinfo even when userinfo starts with an unmatched '['.
+			// Without '@[', a leading '[' can start userinfo or a bracketed host. When the authority starts with
+			// '[' and contains ']', the first '@' after the first ']' ends userinfo. A leading '[' with no closing ']'
+			// can still start userinfo. RFC 3986 requires userinfo to percent-encode '[', so without '@[', userinfo that
+			// starts with a literal '[' and is followed by a later bracketed host, as in a raw host list such as
+			// [team@db.example,[::1], becomes part of the host. A host value with a raw '[', such as a socket path
+			// /tmp/a@[b].sock inserted without f_Encode, is not supported.
+			aint iUserPassAtMark = URL.f_Find(iUserPassHostStart, "@[", iPathStartSlash - iUserPassHostStart);
+			if (iUserPassAtMark < 0)
+			{
+				aint iSearchStart = iUserPassHostStart;
+				if (iPathStartSlash > iUserPassHostStart && URL[iUserPassHostStart] == '[')
+				{
+					aint iBracketEnd = URL.f_Find(iUserPassHostStart, "]", iPathStartSlash - iUserPassHostStart);
+					if (iBracketEnd >= 0)
+						iSearchStart = iBracketEnd + 1;
+				}
+
+				iUserPassAtMark = URL.f_Find(iSearchStart, "@", iPathStartSlash - iSearchStart);
+			}
+
 			if (iUserPassAtMark >= 0)
 			{
 				aint iUserColonMark = URL.f_Find(iUserPassHostStart, ":", iUserPassAtMark - iUserPassHostStart);
@@ -361,7 +382,8 @@ namespace NMib::NWeb::NHTTP
 			if (mp_Flags & EURLFlag_HostBrackets)
 			{
 				Output += "[";
-				fs_PercentEncode(Output, mp_Host, "[]%", _Flags);
+				// Escaping '@' keeps bracketed hosts readable by decoders that treat the first literal '@' as the userinfo separator.
+				fs_PercentEncode(Output, mp_Host, "[]%@", _Flags);
 				Output += "]";
 			}
 			else if (mp_Flags & EURLFlag_HostRaw)
