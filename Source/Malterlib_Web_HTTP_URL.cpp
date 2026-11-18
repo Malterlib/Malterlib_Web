@@ -186,7 +186,24 @@ namespace NMib::NWeb::NHTTP
 
 			aint iHostStart = iUserPassHostStart;
 
-			aint iUserPassAtMark = URL.f_Find(iUserPassHostStart, "@", iPathStartSlash - iUserPassHostStart);
+			// A Unix socket path in a bracketed host can contain a literal '@'. Look for '@[' first because
+			// skipping to the first ']' in '[team@[::1]' would hide the separator after the username '[team'.
+			// This assumes that callers percent-encode brackets in the host value and '@' in the username and password.
+			aint iUserPassAtMark = URL.f_Find(iUserPassHostStart, "@[", iPathStartSlash - iUserPassHostStart);
+			if (iUserPassAtMark < 0)
+			{
+				// A leading '[' can also belong to a username, as in '[team]@example.com' or '[team@example.com'.
+				aint iSearchStart = iUserPassHostStart;
+				if (iPathStartSlash > iUserPassHostStart && URL[iUserPassHostStart] == '[')
+				{
+					aint iBracketEnd = URL.f_Find(iUserPassHostStart, "]", iPathStartSlash - iUserPassHostStart);
+					if (iBracketEnd >= 0)
+						iSearchStart = iBracketEnd + 1;
+				}
+
+				iUserPassAtMark = URL.f_Find(iSearchStart, "@", iPathStartSlash - iSearchStart);
+			}
+
 			if (iUserPassAtMark >= 0)
 			{
 				aint iUserColonMark = URL.f_Find(iUserPassHostStart, ":", iUserPassAtMark - iUserPassHostStart);
@@ -361,7 +378,8 @@ namespace NMib::NWeb::NHTTP
 			if (mp_Flags & EURLFlag_HostBrackets)
 			{
 				Output += "[";
-				fs_PercentEncode(Output, mp_Host, "[]%", _Flags);
+				// Escaping '@' keeps bracketed hosts readable by decoders that treat the first literal '@' as the userinfo separator.
+				fs_PercentEncode(Output, mp_Host, "[]%@", _Flags);
 				Output += "]";
 			}
 			else if (mp_Flags & EURLFlag_HostRaw)
