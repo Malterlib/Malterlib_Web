@@ -191,7 +191,9 @@ namespace NMib::NWeb::NHTTP
 			// userinfo lets '@[' mark the end of userinfo even when userinfo starts with an unmatched '['.
 			// Without '@[', a leading '[' can start userinfo or a bracketed host. When the authority starts with
 			// '[' and contains ']', the first '@' after the first ']' ends userinfo. A leading '[' with no closing ']'
-			// can still start userinfo.
+			// can still start userinfo. RFC 3986 requires userinfo to percent-encode '[', so without '@[', userinfo that
+			// starts with a literal '[' and is followed by a later bracketed host, as in a raw host list such as
+			// [team@db.example,[::1], becomes part of the host.
 			aint iUserPassAtMark = URL.f_Find(iUserPassHostStart, "@[", iPathStartSlash - iUserPassHostStart);
 			if (iUserPassAtMark < 0)
 			{
