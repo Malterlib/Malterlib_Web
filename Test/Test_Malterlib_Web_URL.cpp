@@ -88,7 +88,7 @@ void CURL_Tests::f_DoTests()
 	{
 		{
 			DMibTestPath("at sign in host is not userinfo");
-			NHTTP::CURL Url("wss://[UNIX(666):/tmp/a@b/App.socket]/");
+			NHTTP::CUrl Url("wss://[UNIX(666):/tmp/a@b/App.socket]/");
 			DMibExpectTrue(Url.f_IsValid());
 			DMibExpectFalse(Url.f_HasUsername());
 			DMibExpectFalse(Url.f_HasPort());
@@ -98,7 +98,7 @@ void CURL_Tests::f_DoTests()
 
 		{
 			DMibTestPath("userinfo before host with at sign");
-			NHTTP::CURL Url("wss://user:pa%40ss@[UNIX(666):/tmp/a@b/App.socket]:1234/");
+			NHTTP::CUrl Url("wss://user:pa%40ss@[UNIX(666):/tmp/a@b/App.socket]:1234/");
 			DMibExpect(Url.f_GetUsername(), ==, "user");
 			DMibExpect(Url.f_GetPassword(), ==, "pa@ss");
 			DMibExpect(Url.f_GetHost(), ==, "UNIX(666):/tmp/a@b/App.socket");
@@ -107,7 +107,7 @@ void CURL_Tests::f_DoTests()
 
 		{
 			DMibTestPath("userinfo with literal brackets before host");
-			NHTTP::CURL Url("http://user:pass[123]@[UNIX:/tmp/server.sock]/");
+			NHTTP::CUrl Url("http://user:pass[123]@[UNIX:/tmp/server.sock]/");
 			DMibExpectTrue(Url.f_IsValid());
 			DMibExpect(Url.f_GetUsername(), ==, "user");
 			DMibExpect(Url.f_GetPassword(), ==, "pass[123]");
@@ -117,7 +117,7 @@ void CURL_Tests::f_DoTests()
 
 		{
 			DMibTestPath("userinfo with literal brackets before host with at sign");
-			NHTTP::CURL Url("http://user:pass[123]@[UNIX:/tmp/a@b/server.sock]:1234/");
+			NHTTP::CUrl Url("http://user:pass[123]@[UNIX:/tmp/a@b/server.sock]:1234/");
 			DMibExpect(Url.f_GetUsername(), ==, "user");
 			DMibExpect(Url.f_GetPassword(), ==, "pass[123]");
 			DMibExpect(Url.f_GetHost(), ==, "UNIX:/tmp/a@b/server.sock");
@@ -127,14 +127,14 @@ void CURL_Tests::f_DoTests()
 		{
 			DMibTestPath("round trip with reserved characters");
 			CStr Host = "UNIX(666):/tmp/a@b%c[d]e/App.socket";
-			NHTTP::CURL Url("wss://[{}]/"_f << NHTTP::CURL::fs_PercentEncode(Host, "[]%@", NHTTP::EEncodeFlag_None));
+			NHTTP::CUrl Url("wss://[{}]/"_f << NHTTP::CUrl::fs_PercentEncode(Host, "[]%@", NHTTP::EEncodeFlag_None));
 			DMibExpectTrue(Url.f_IsValid());
 			DMibExpect(Url.f_GetHost(), ==, Host);
 
 			CStr Encoded = Url.f_Encode();
 			DMibExpect(Encoded.f_Find("@"), <, aint(0));
 
-			NHTTP::CURL Decoded(Encoded);
+			NHTTP::CUrl Decoded(Encoded);
 			DMibExpectTrue(Decoded.f_IsValid());
 			DMibExpectFalse(Decoded.f_HasUsername());
 			DMibExpect(Decoded.f_GetHost(), ==, Host);
@@ -145,18 +145,18 @@ void CURL_Tests::f_DoTests()
 		{
 			DMibTestPath("earlier encoding without at sign is unchanged");
 			CStr Encoded = "wss://[UNIX(666):/tmp/Root%20Dir/App.socket]/";
-			NHTTP::CURL Url(Encoded);
+			NHTTP::CUrl Url(Encoded);
 			DMibExpect(Url.f_GetHost(), ==, "UNIX(666):/tmp/Root Dir/App.socket");
 			DMibExpect(Url.f_Encode(), ==, Encoded);
 		}
 
 		{
 			DMibTestPath("earlier encoding with literal at sign");
-			NHTTP::CURL Url("wsa://[UNIX(666):/tmp/a@b/App.wsa.socket]/");
+			NHTTP::CUrl Url("wsa://[UNIX(666):/tmp/a@b/App.wsa.socket]/");
 			DMibExpectFalse(Url.f_HasUsername());
 			DMibExpect(Url.f_GetHost(), ==, "UNIX(666):/tmp/a@b/App.wsa.socket");
 
-			NHTTP::CURL Reencoded(Url.f_Encode());
+			NHTTP::CUrl Reencoded(Url.f_Encode());
 			DMibExpect(Reencoded, ==, Url);
 		}
 	};
@@ -191,7 +191,7 @@ void CURL_Tests::f_DoTests()
 
 		{
 			DMibTestPath("user starting with literal bracket");
-			NHTTP::CURL Url("https://[team]:secret@example.com/");
+			NHTTP::CUrl Url("https://[team]:secret@example.com/");
 			DMibExpectTrue(Url.f_IsValid());
 			DMibExpect(Url.f_GetUsername(), ==, "[team]");
 			DMibExpect(Url.f_GetPassword(), ==, "secret");
@@ -201,7 +201,7 @@ void CURL_Tests::f_DoTests()
 
 		{
 			DMibTestPath("user starting with unclosed literal bracket");
-			NHTTP::CURL Url("https://[team@example.com");
+			NHTTP::CUrl Url("https://[team@example.com");
 			DMibExpectTrue(Url.f_IsValid());
 			DMibExpect(Url.f_GetUsername(), ==, "[team");
 			DMibExpect(Url.f_GetHost(), ==, "example.com");
@@ -209,8 +209,21 @@ void CURL_Tests::f_DoTests()
 		}
 
 		{
+			DMibTestPath("password with unclosed literal bracket before bracketed query key");
+			NHTTP::CUrl Url("https://user:pa[ss@example.com:8443?fields[]=name");
+			DMibExpectTrue(Url.f_IsValid());
+			DMibExpect(Url.f_GetUsername(), ==, "user");
+			DMibExpect(Url.f_GetPassword(), ==, "pa[ss");
+			DMibExpect(Url.f_GetHost(), ==, "example.com");
+			DMibExpect(Url.f_GetPort(), ==, uint16(8443));
+			DMibExpect(Url.f_GetQuery().f_GetLen(), ==, umint(1));
+			DMibExpect(Url.f_GetQuery()[0].m_Key, ==, "fields[]");
+			DMibExpect(Url.f_GetQuery()[0].m_Value, ==, "name");
+		}
+
+		{
 			DMibTestPath("user starting with literal bracket before bracketed host");
-			NHTTP::CURL Url("https://[team]@[UNIX:/tmp/a@b/server.sock]:1234/");
+			NHTTP::CUrl Url("https://[team]@[UNIX:/tmp/a@b/server.sock]:1234/");
 			DMibExpect(Url.f_GetUsername(), ==, "[team]");
 			DMibExpect(Url.f_GetHost(), ==, "UNIX:/tmp/a@b/server.sock");
 			DMibExpect(Url.f_GetPort(), ==, uint16(1234));
@@ -218,7 +231,7 @@ void CURL_Tests::f_DoTests()
 
 		{
 			DMibTestPath("bracketed host with port");
-			NHTTP::CURL Url("https://[::1]:8080/");
+			NHTTP::CUrl Url("https://[::1]:8080/");
 			DMibExpectFalse(Url.f_HasUsername());
 			DMibExpect(Url.f_GetHost(), ==, "::1");
 			DMibExpect(Url.f_GetPort(), ==, uint16(8080));
