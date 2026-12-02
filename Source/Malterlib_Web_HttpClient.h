@@ -63,6 +63,7 @@ namespace NMib::NWeb
 
 		struct CResult
 		{
+			CResult() = default;
 			CResult(CState const &_State);
 
 			NEncoding::CEJsonSorted f_ToJson() const;
