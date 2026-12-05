@@ -511,7 +511,8 @@ namespace NMib::NWeb
 
 		Observation.m_fCallback = fg_Move(_fCallback);
 
-		return NConcurrency::g_ActorSubscription / [this, pDestroyed = Observation.m_pDestroyed, pObservation = &Observation, pCollectionObservations = &CollectionObservations]
+		return NConcurrency::g_ActorSubscription
+			/ [this, pDestroyed = Observation.m_pDestroyed, pObservation = &Observation, pCollectionObservations = &CollectionObservations, CollectionName = fg_Move(_CollectionName)]
 			() -> NConcurrency::TCFuture<void>
 			{
 				if (*pDestroyed)
@@ -522,8 +523,10 @@ namespace NMib::NWeb
 				auto fToDestroy = fg_Move(pObservation->m_fCallback);
 
 				pCollectionObservations->m_Observations.f_Remove(*pObservation);
-				if (pCollectionObservations->m_Observations.f_IsEmpty())
-					Internal.m_Observations.f_Remove(pCollectionObservations);
+
+				auto *pRemainingObservations = Internal.m_Observations.f_FindEqual(CollectionName);
+				if (pRemainingObservations && pRemainingObservations->m_Observations.f_IsEmpty())
+					Internal.m_Observations.f_Remove(pRemainingObservations);
 
 				co_await fg_Move(fToDestroy).f_Destroy();
 
@@ -583,6 +586,9 @@ namespace NMib::NWeb
 					Message["id"] = pSubscription->f_GetID();
 
 					Internal.f_SendMessage(Message);
+
+					if (*pDestroyed)
+						co_return {};
 				}
 
 				auto fToDestroy = fg_Move(pSubscription->m_fCallback);
