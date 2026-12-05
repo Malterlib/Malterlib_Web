@@ -337,6 +337,33 @@ void CURL_Tests::f_DoTests()
 			DMibExpect(Url.f_GetPort(), ==, uint16(8443));
 			DMibExpect(Url.f_GetFragment(), ==, "frag");
 		}
+
+		{
+			DMibTestPath("empty path with slash in query");
+			NHTTP::CURL Url("https://host?redirect=/inbox");
+			DMibExpect(Url.f_GetHost(), ==, "host");
+			DMibExpect(Url.f_GetFullPath(), ==, "/");
+			DMibExpect(Url.f_GetQuery().f_GetLen(), ==, umint(1));
+			DMibExpect(Url.f_GetQuery()[0].m_Value, ==, "/inbox");
+		}
+
+		{
+			DMibTestPath("empty path with slash in fragment");
+			NHTTP::CURL Url("https://host#/inbox");
+			DMibExpect(Url.f_GetHost(), ==, "host");
+			DMibExpect(Url.f_GetFullPath(), ==, "/");
+			DMibExpect(Url.f_GetFragment(), ==, "/inbox");
+		}
+
+		{
+			DMibTestPath("empty path with userinfo and bracketed at sign in query");
+			NHTTP::CURL Url("https://ana:secret@example.com?target=bob@[::1]/inbox");
+			DMibExpect(Url.f_GetUsername(), ==, "ana");
+			DMibExpect(Url.f_GetPassword(), ==, "secret");
+			DMibExpect(Url.f_GetHost(), ==, "example.com");
+			DMibExpect(Url.f_GetQuery().f_GetLen(), ==, umint(1));
+			DMibExpect(Url.f_GetQuery()[0].m_Value, ==, "bob@[::1]/inbox");
+		}
 	};
 
 	DMibTestSuite("Default port from scheme")
