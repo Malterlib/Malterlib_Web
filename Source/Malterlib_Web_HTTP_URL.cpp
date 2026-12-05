@@ -150,21 +150,19 @@ namespace NMib::NWeb::NHTTP
 
 		// Where the host/port stops. RFC 3986 allows an empty path (path-abempty) for an authority-form URI, i.e.
 		// no '/' after the authority - the authority then runs to the query, fragment, or end of the string.
-		// A query or fragment can contain '/' and '@', so the authority ends at the first '/', '?' or '#' outside brackets.
 		aint iAuthorityEnd;
-		if (iColonSlashSlash >= 0)
+		if (iPathStartSlash >= 0)
+			iAuthorityEnd = iPathStartSlash;
+		else if (iColonSlashSlash >= 0)
 		{
-			iAuthorityEnd = (iPathStartSlash >= 0) ? iPathStartSlash : URLLength;
-			for (ch8 EndChar : {'?', '#'})
-			{
-				if (aint iEnd = fParseHost(iAuthorityStart, EndChar, iAuthorityEnd - iAuthorityStart); iEnd >= 0)
-					iAuthorityEnd = iEnd;
-			}
+			iAuthorityEnd = URLLength;
+			if (aint iQuery = URL.f_Find(iAuthorityStart, "?"); iQuery >= 0)
+				iAuthorityEnd = fg_Min(iAuthorityEnd, iQuery);
+			if (aint iFragment = URL.f_Find(iAuthorityStart, "#"); iFragment >= 0)
+				iAuthorityEnd = fg_Min(iAuthorityEnd, iFragment);
 
 			iPathStartSlash = iAuthorityEnd;
 		}
-		else if (iPathStartSlash >= 0)
-			iAuthorityEnd = iPathStartSlash;
 		else
 			return false; // No scheme and no path separator: keep the previous behavior for relative references.
 
