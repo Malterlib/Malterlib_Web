@@ -65,7 +65,7 @@ struct CDDP_Tests : public CTest
 
 		TCAtomic<umint> m_nUnsubscribe;
 
-		TCLinkedList<CConnection> m_Connections;
+		DMibActorEntries() TCLinkedList<CConnection> m_Connections;
 
 	private:
 		CEJsonSorted fp_MethodError(CStr const &_Error, CStr const &_Reason, CStr const &_Details = "");
