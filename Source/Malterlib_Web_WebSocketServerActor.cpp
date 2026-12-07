@@ -265,6 +265,7 @@ namespace NMib::NWeb
 						{
 							if (mp_pInternal->m_fOnFailedConnection)
 								mp_pInternal->m_fOnFailedConnection.f_CallDiscard(fg_Move(_ConnectionInfo));
+							// NOLINTNEXTLINE(malterlib-coroutine-actor-reference): Removed only by this closure after setting *pHandled and by fp_Destroy when destroyed, both tested first
 							pSubscription->f_Clear();
 						}
 						break;
