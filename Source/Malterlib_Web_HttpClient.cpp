@@ -224,7 +224,7 @@ namespace NMib::NWeb
 
 		uint64 m_NextSocketGeneration = 0;
 		uint64 m_TimerGeneration = 0;
-		CHttpClientActor *m_pThis = nullptr;
+		DMibOwnActor CHttpClientActor *m_pThis = nullptr;
 		TCUniquePointer<CURLM, CCurlDeleterMulti> m_pMulti;
 		NSys::ICIoLoop *m_pLoop = nullptr;
 		TCActor<NNetwork::CResolveActor> m_Resolver;
@@ -290,6 +290,7 @@ namespace NMib::NWeb
 			{
 				TCUniquePointer<CSocket> pSocket = fg_Construct();
 				pSocket->m_Handle = _Socket;
+				// NOLINTNEXTLINE(malterlib-actor-dispatch-this): Static curl callbacks run only inside the actor's own curl_multi_* calls, with its CInternal as user data
 				pSocket->m_Actor = fg_ThisActor(Internal.m_pThis).f_Weak();
 				pSocket->m_Generation = ++Internal.m_NextSocketGeneration;
 
@@ -362,6 +363,7 @@ namespace NMib::NWeb
 		{
 			auto &Internal = *static_cast<CInternal *>(_pUser);
 			auto Generation = ++Internal.m_TimerGeneration;
+			// NOLINTNEXTLINE(malterlib-actor-dispatch-this): Static curl callbacks run only inside the actor's own curl_multi_* calls, with its CInternal as user data
 			fg_ThisActor(Internal.m_pThis).f_Bind<&CHttpClientActor::fp_SetTimer>(Generation, _Milliseconds).f_DiscardResult();
 
 			return 0;
