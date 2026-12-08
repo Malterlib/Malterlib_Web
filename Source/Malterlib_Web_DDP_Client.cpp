@@ -80,7 +80,7 @@ namespace NMib::NWeb
 
 		CInternal
 			(
-				CDDPClient *_pThis
+				DMibOwnActor CDDPClient *_pThis
 				, NHTTP::CURL const &_ConnectTo
 				, NStr::CStr const &_BindTo
 				, NConcurrency::TCActor<CWebSocketClientActor> const &_ConnectionFactory
@@ -104,7 +104,7 @@ namespace NMib::NWeb
 		void f_SendConnect(fp32 _Timeout, NStr::CStr const &_SessionID);
 		void f_SendMessage(NEncoding::CEJsonSorted const &_Message);
 
-		CDDPClient *m_pThis;
+		DMibOwnActor CDDPClient *m_pThis;
 
 		NHTTP::CURL m_ConnectTo;
 		NStr::CStr m_BindTo;

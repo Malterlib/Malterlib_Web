@@ -367,7 +367,7 @@ namespace NMib::NWeb
 			uint32 m_iNextFree = mc_iNone;
 		};
 
-		CInternal(CWebSocketActor *_pThis, bool _bClient, CWebsocketSettings const &_Settings);
+		CInternal(DMibOwnActor CWebSocketActor *_pThis, bool _bClient, CWebsocketSettings const &_Settings);
 		~CInternal();
 
 		void f_OnReceivedData();
@@ -433,7 +433,7 @@ namespace NMib::NWeb
 		// A continuation carries no reservation of its own
 		static constexpr umint mc_iNoReservation = umint(-1);
 
-		CWebSocketActor *m_pThis = nullptr;
+		DMibOwnActor CWebSocketActor *m_pThis = nullptr;
 		NStorage::TCUniquePointer<NNetwork::ICSocket> m_pSocket;
 		NMib::NSys::CIoSubSystem *m_pIo = &NMib::NSys::fg_IoSubSystem();
 
