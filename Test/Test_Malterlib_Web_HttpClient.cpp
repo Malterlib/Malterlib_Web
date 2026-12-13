@@ -200,6 +200,8 @@ TCFuture<CHttpClient_Tests::CWebServerResults> CHttpClient_Tests::f_SetupWebServ
 	WebServerLaunch.m_Params.m_Environment["MalterlibWebTestWebCert"] = CertificateFile;
 	WebServerLaunch.m_Params.m_Environment["MalterlibWebTestWebHttpSocket"] = HttpSocket;
 	WebServerLaunch.m_Params.m_Environment["MalterlibWebTestWebHttpsSocket"] = HttpsSocket;
+	// The tests forward stderr from npx for server diagnostics, so suppress npm's warnings at the source.
+	WebServerLaunch.m_Params.m_Environment["npm_config_loglevel"] = "error";
 
 	TCPromise<void> LaunchedPromise;
 	TCPromise<void> FinishedStartupPromise;
