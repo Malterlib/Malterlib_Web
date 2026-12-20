@@ -105,13 +105,13 @@ namespace NMib::NWeb::NHTTP
 
 		inline char const *f_Get() const;
 
-		static inline CStringValue fs_CreateStaticString(char const *_pStr);
+		static inline CStringValue fs_CreateStaticString(DMibReturnsPart() char const *_pStr);
 		static inline CStringValue fs_CreateDynamicString(char const *_pStr);
 		static inline CStringValue fs_CreateDynamicString(NStr::CStr const &_Str);
 
 	private:
 		inline CStringValue(NStr::CStr const &_Str);
-		inline CStringValue(char const *_pStr);
+		inline CStringValue(DMibKeepsArgument char const *_pStr);
 
 		NStr::CStr mp_Storage;
 		char const *mp_pStr;

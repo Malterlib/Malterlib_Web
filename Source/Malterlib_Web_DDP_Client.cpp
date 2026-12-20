@@ -268,7 +268,7 @@ namespace NMib::NWeb
 		return f_GetRandomDocumentIterator().f_GetKey();
 	}
 
-	CDDPClient::CCollectionAccessor::CCollectionAccessor(CCollection const *_pCollection)
+	CDDPClient::CCollectionAccessor::CCollectionAccessor(DMibKeepsArgument CCollection const *_pCollection)
 		: mp_pCollection(_pCollection)
 	{
 	}

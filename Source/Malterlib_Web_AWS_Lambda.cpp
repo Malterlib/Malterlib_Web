@@ -19,7 +19,7 @@ namespace NMib::NWeb
 	{
 		struct CMiniZipAdaptor
 		{
-			CMiniZipAdaptor(TCMap<CStr, CStr> const &_Files);
+			CMiniZipAdaptor(DMibKeepsArgument TCMap<CStr, CStr> const &_Files);
 
 			void f_SetFunctions(zlib_filefunc_def *_pFileFunc);
 			void f_SetFunctions(zlib_filefunc64_def *_pFileFunc);
@@ -42,7 +42,7 @@ namespace NMib::NWeb
 			TCMap<CStr, NStream::TCBinaryStreamMemory<>> mp_OutFiles;
 		};
 
-		CMiniZipAdaptor::CMiniZipAdaptor(TCMap<CStr, CStr> const &_Files)
+		CMiniZipAdaptor::CMiniZipAdaptor(DMibKeepsArgument TCMap<CStr, CStr> const &_Files)
 			: mp_Files(_Files)
 		{
 		}

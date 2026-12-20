@@ -62,7 +62,7 @@ namespace NMib::NWeb
 		private:
 			friend CDDPClient;
 
-			CCollectionAccessor(CCollection const *_pCollection);
+			CCollectionAccessor(DMibKeepsArgument CCollection const *_pCollection);
 
 			CCollection const *mp_pCollection;
 		};

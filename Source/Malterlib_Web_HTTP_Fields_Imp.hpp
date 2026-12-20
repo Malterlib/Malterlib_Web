@@ -52,7 +52,7 @@ namespace NMib::NWeb::NHTTP
 		mp_pStr = mp_Storage.f_GetStr();
 	}
 
-	CStringValue::CStringValue(char const *_pStr)
+	CStringValue::CStringValue(DMibKeepsArgument char const *_pStr)
 		: mp_pStr(_pStr)
 	{
 	}
@@ -93,7 +93,7 @@ namespace NMib::NWeb::NHTTP
 		return mp_pStr;
 	}
 
-	CStringValue CStringValue::fs_CreateStaticString(char const *_pStr)
+	CStringValue CStringValue::fs_CreateStaticString(DMibReturnsPart() char const *_pStr)
 	{
 		return CStringValue(_pStr);
 	}
