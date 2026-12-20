@@ -585,7 +585,7 @@ namespace
 		static bool fsp_BenchSchemeEnabled(CStr const &_Tag);
 
 		template <typename tf_FMeasure>
-		static void fsp_MeasureTransports(CStr const &_SuiteTag, CTestPerformance &_PerfTest, tf_FMeasure const &_fMeasure);
+		static void fsp_MeasureTransports(CStr const &_SuiteTag, CTestPerformance &_PerfTest, DMibRunsGivenFunctionInPlace tf_FMeasure const &_fMeasure);
 
 #if defined(DMibDebug) || defined(DMibSanitizerEnabled)
 		static constexpr uint64 mcp_nTransferBytes = 8ull << 20;
@@ -792,7 +792,7 @@ namespace
 	}
 
 	template <typename tf_FMeasure>
-	void CWebSocketPerformance_Tests::fsp_MeasureTransports(CStr const &_SuiteTag, CTestPerformance &_PerfTest, tf_FMeasure const &_fMeasure)
+	void CWebSocketPerformance_Tests::fsp_MeasureTransports(CStr const &_SuiteTag, CTestPerformance &_PerfTest, DMibRunsGivenFunctionInPlace tf_FMeasure const &_fMeasure)
 	{
 		CStr RootDirectory = NFile::CFile::fs_GetProgramDirectory() / ("WebSocketPerf_{}"_f << _SuiteTag);
 		fg_TestAddCleanupPath(RootDirectory);
