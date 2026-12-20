@@ -85,7 +85,7 @@ namespace NMib::NWeb
 
 		struct CAcmeState
 		{
-			CAcmeState(CAcmeClientActor::CDependencies const &_Dependencies);
+			CAcmeState(DMibKeepsArgument CAcmeClientActor::CDependencies const &_Dependencies);
 
 			CAcmeClientActor::CDependencies const &m_Dependencies;
 			CStr m_AccountLocation;
@@ -95,7 +95,7 @@ namespace NMib::NWeb
 			EDigestType m_DigestType = EDigestType_None;
 		};
 
-		CAcmeState::CAcmeState(CAcmeClientActor::CDependencies const &_Dependencies)
+		CAcmeState::CAcmeState(DMibKeepsArgument CAcmeClientActor::CDependencies const &_Dependencies)
 			: m_Dependencies(_Dependencies)
 		{
 		}
