@@ -201,7 +201,7 @@ private:
 	;
 
 	bool fp_TestConnect(TCSharedPointer<CState> const &_pState, CStr const &_AcceptError, CStr const &_ConnectError);
-	bool fp_WaitForCondition(TCFunction<bool ()> const &_fPredicate);
+	bool fp_WaitForCondition(DMibRunsGivenFunctionInPlace TCFunction<bool ()> const &_fPredicate);
 
 	void fp_TestUnmaskedNegotiation(TCFunction<TCTuple<FVirtualSocketFactory, FVirtualSocketFactory> ()> const &_fGetFactories);
 
@@ -1319,7 +1319,7 @@ bool CWebsocket_Tests::fp_TestConnect(TCSharedPointer<CState> const &_pState, CS
 	return true;
 }
 
-bool CWebsocket_Tests::fp_WaitForCondition(TCFunction<bool ()> const &_fPredicate)
+bool CWebsocket_Tests::fp_WaitForCondition(DMibRunsGivenFunctionInPlace TCFunction<bool ()> const &_fPredicate)
 {
 	bool bTimedOut = false;
 
