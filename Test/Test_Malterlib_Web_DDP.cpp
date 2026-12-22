@@ -500,20 +500,25 @@ void CDDP_Tests::fp_Test(TCFunction<TCTuple<FVirtualSocketFactory, FVirtualSocke
 
 		auto fGetDocuments = [&]() -> TCMap<CStr, CEJsonSorted>
 			{
-				TCMap<CStr, CEJsonSorted> Documents;
-				CMutual Lock;
+				struct CDocuments
+				{
+					CMutual m_Lock;
+					TCMap<CStr, CEJsonSorted> m_Documents;
+				};
+
+				TCSharedPointer<CDocuments> pDocuments = fg_Construct();
 
 				Client
 					(
 						&CDDPClient::f_AccessData
-						, [&Documents, &Lock](CDDPClient::CDataAccessor const &_Accessor)
+						, [pDocuments](CDDPClient::CDataAccessor const &_Accessor)
 						{
 							try
 							{
 								auto const &Collection = _Accessor.f_GetCollection("testCollection");
-								DMibLock(Lock);
+								DMibLock(pDocuments->m_Lock);
 								for (auto iDocument = Collection.f_GetDocumentIterator(); iDocument; ++iDocument)
-									Documents[iDocument.f_GetKey()] = *iDocument;
+									pDocuments->m_Documents[iDocument.f_GetKey()] = *iDocument;
 							}
 							catch (CException const &_Exception)
 							{
@@ -523,7 +528,9 @@ void CDDP_Tests::fp_Test(TCFunction<TCTuple<FVirtualSocketFactory, FVirtualSocke
 					)
 					.f_CallSync(RunLoopHelper.m_pRunLoop, gs_Timeout / 6)
 				;
-				return Documents;
+
+				DMibLock(pDocuments->m_Lock);
+				return fg_Move(pDocuments->m_Documents);
 			}
 		;
 
