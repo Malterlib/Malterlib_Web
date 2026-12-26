@@ -50,10 +50,10 @@ namespace NMib::NWeb::NHTTP
 		ERequestStatus f_Parse(NContainer::CPagedByteVector &_Data);
 		void f_WriteHeaders(COutputMethod const &_fOutput);
 
-		CRequestLine const &f_GetRequestLine() const;
-		CGeneralFields const &f_GetGeneralFields() const;
-		CRequestFields const &f_GetRequestFields() const;
-		CEntityFields const &f_GetEntityFields() const;
+		DMibReturnsPart() CRequestLine const &f_GetRequestLine() const;
+		DMibReturnsPart() CGeneralFields const &f_GetGeneralFields() const;
+		DMibReturnsPart() CRequestFields const &f_GetRequestFields() const;
+		DMibReturnsPart() CEntityFields const &f_GetEntityFields() const;
 
 		CRequestLine &f_GetRequestLine();
 		CGeneralFields &f_GetGeneralFields();
