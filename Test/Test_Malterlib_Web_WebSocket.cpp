@@ -63,14 +63,15 @@ private:
 	{
 		struct CServerConnection
 		{
-			~CServerConnection();
+			void f_Disconnect();
 
 			TCActor<CWebSocketActor> m_Actor;
 			CActorSubscription m_CallbacksReference;
-			TCSharedPointer<TCAtomic<bool>> m_pDeleted = fg_Construct(false);
+			bool m_bDisconnected = false;
 		};
 
 		void f_Clear(TCSharedPointer<CDefaultRunLoop> const &_pRunLoop);
+		void f_RemoveServerConnection(TCSharedPointer<CServerConnection> const &_pConnection);
 		uint16 f_StartListen(CNetAddress const &_ListenAddress, FVirtualSocketFactory const &_fServerFactory, bool _bAllowUnmasked, bool _bNegotiateUnmasked = false);
 		void f_Connect(CStr const &_Address, FVirtualSocketFactory const &_fClientFactory, uint16 _Port, bool _bAllowUnmasked, bool _bNegotiateUnmasked = false);
 
@@ -83,7 +84,7 @@ private:
 		CActorSubscription m_ListenCallbackReference;
 		uint16 m_ListenPort = 0;
 
-		TCLinkedList<CServerConnection> m_ServerConnections;
+		TCLinkedList<TCSharedPointer<CServerConnection>> m_ServerConnections;
 
 		CStr m_AcceptError;
 		bool m_bAcceptError = false;
@@ -122,14 +123,15 @@ private:
 	{
 		struct CServerConnection
 		{
-			~CServerConnection();
+			void f_Disconnect();
 
 			TCActor<CWebSocketActor> m_Actor;
 			CActorSubscription m_CallbacksReference;
-			TCSharedPointer<TCAtomic<bool>> m_pDeleted = fg_Construct(false);
+			bool m_bDisconnected = false;
 		};
 
 		void f_Clear(TCSharedPointer<CDefaultRunLoop> const &_pRunLoop);
+		void f_RemoveServerConnection(TCSharedPointer<CServerConnection> const &_pConnection);
 		uint16 f_StartListen(CNetAddress const &_ListenAddress, umint _FragmentationSize);
 		void f_Connect(uint16 _Port, umint _FragmentationSize);
 
@@ -142,7 +144,7 @@ private:
 		CActorSubscription m_ListenCallbackReference;
 		uint16 m_ListenPort = 0;
 
-		TCLinkedList<CServerConnection> m_ServerConnections;
+		TCLinkedList<TCSharedPointer<CServerConnection>> m_ServerConnections;
 
 		CStr m_AcceptError;
 		bool m_bAcceptError = false;
@@ -546,9 +548,26 @@ void CWebsocket_Tests::f_DoTests()
 	};
 }
 
-CWebsocket_Tests::CState::CServerConnection::~CServerConnection()
+// The callbacks hold the connection, so removing it from the list doesn't end it
+void CWebsocket_Tests::CState::CServerConnection::f_Disconnect()
 {
-	m_pDeleted->f_Store(true);
+	m_bDisconnected = true;
+	m_CallbacksReference.f_Clear();
+	m_Actor.f_Clear();
+}
+
+void CWebsocket_Tests::CState::f_RemoveServerConnection(TCSharedPointer<CServerConnection> const &_pConnection)
+{
+	_pConnection->f_Disconnect();
+
+	for (auto iConnection = m_ServerConnections.f_GetIterator(); iConnection; ++iConnection)
+	{
+		if (*iConnection == _pConnection)
+		{
+			iConnection.f_Remove();
+			break;
+		}
+	}
 }
 
 void CWebsocket_Tests::CState::f_Clear(TCSharedPointer<CDefaultRunLoop> const &_pRunLoop)
@@ -559,6 +578,8 @@ void CWebsocket_Tests::CState::f_Clear(TCSharedPointer<CDefaultRunLoop> const &_
 	m_ClientSocket.f_Clear();
 	m_ClientActor.f_Clear();
 	m_ListenCallbackReference.f_Clear();
+	for (auto &pConnection : m_ServerConnections)
+		pConnection->f_Disconnect();
 	m_ServerConnections.f_Clear();
 	if (m_ServerActor)
 	{
@@ -599,27 +620,30 @@ uint16 CWebsocket_Tests::CState::f_StartListen(CNetAddress const &_ListenAddress
 			{
 				CWebSocketNewServerConnection ConnectionInfo = fg_Move(_ConnectionInfo);
 				DMibLock(pState->m_Lock);
+				if (pState->m_bCleared)
+					co_return {};
 
-				CState::CServerConnection *pServerConnection = &pState->m_ServerConnections.f_Insert();
+				TCSharedPointer<CState::CServerConnection> pServerConnection = fg_Construct();
+				pState->m_ServerConnections.f_Insert(pServerConnection);
 
 				ConnectionInfo.m_fOnReceiveTextMessage = g_ActorFunctorWeak / [pState](CStr _Message) -> TCFuture<void>
 					{
 						DMibLock(pState->m_Lock);
-						for (auto &Connection : pState->m_ServerConnections)
-							Connection.m_Actor(&CWebSocketActor::f_SendText, _Message + "Reply", 0).f_DiscardResult();
+						for (auto &pConnection : pState->m_ServerConnections)
+							pConnection->m_Actor(&CWebSocketActor::f_SendText, _Message + "Reply", 0).f_DiscardResult();
 
 						if (_Message == "Disconnect")
 						{
 							DMibLock(pState->m_Lock);
-							for (auto &Connection : pState->m_ServerConnections)
-								Connection.m_Actor(&CWebSocketActor::f_Close, EWebSocketStatus_NormalClosure, gc_CloseMessage).f_DiscardResult();
+							for (auto &pConnection : pState->m_ServerConnections)
+								pConnection->m_Actor(&CWebSocketActor::f_Close, EWebSocketStatus_NormalClosure, gc_CloseMessage).f_DiscardResult();
 						}
 
 						if (_Message == "DisconnectLongClose")
 						{
 							DMibLock(pState->m_Lock);
-							for (auto &Connection : pState->m_ServerConnections)
-								Connection.m_Actor(&CWebSocketActor::f_Close, EWebSocketStatus_NormalClosure, gc_CloseMessageTooLong).f_DiscardResult();
+							for (auto &pConnection : pState->m_ServerConnections)
+								pConnection->m_Actor(&CWebSocketActor::f_Close, EWebSocketStatus_NormalClosure, gc_CloseMessageTooLong).f_DiscardResult();
 						}
 
 						co_return {};
@@ -636,8 +660,7 @@ uint16 CWebsocket_Tests::CState::f_StartListen(CNetAddress const &_ListenAddress
 					}
 				;
 
-				ConnectionInfo.m_fOnClose = g_ActorFunctorWeak / [pState, pServerConnection, pDeleted = pServerConnection->m_pDeleted]
-					(EWebSocketStatus _Status, CStr _Message, EWebSocketCloseOrigin _Origin) -> TCFuture<void>
+				ConnectionInfo.m_fOnClose = g_ActorFunctorWeak / [pState, pServerConnection](EWebSocketStatus _Status, CStr _Message, EWebSocketCloseOrigin _Origin) -> TCFuture<void>
 					{
 						DMibLock(pState->m_Lock);
 						if (pState->m_bCleared)
@@ -646,7 +669,7 @@ uint16 CWebsocket_Tests::CState::f_StartListen(CNetAddress const &_ListenAddress
 						pState->m_ServerConnectionCloseMessage = _Message;
 						pState->m_ServerConnectionCloseStatus = _Status;
 						pState->m_ServerConnectionCloseOrigin = _Origin;
-						if (pState->m_bLingerOnServerClose && !*pDeleted)
+						if (pState->m_bLingerOnServerClose && !pServerConnection->m_bDisconnected)
 						{
 							pServerConnection->m_Actor(&CWebSocketActor::f_CloseWithLinger, EWebSocketStatus_NormalClosure, "Linger", 5.0)
 								> pState->m_ProcessingActor / [pState](TCAsyncResult<CWebSocketActor::CCloseInfo> &&_Result)
@@ -661,8 +684,8 @@ uint16 CWebsocket_Tests::CState::f_StartListen(CNetAddress const &_ListenAddress
 								}
 							;
 						}
-						else if (!*pDeleted)
-							pState->m_ServerConnections.f_Remove(*pServerConnection);
+						else if (!pServerConnection->m_bDisconnected)
+							pState->f_RemoveServerConnection(pServerConnection);
 						pState->m_Event.f_Signal();
 
 						co_return {};
@@ -676,10 +699,10 @@ uint16 CWebsocket_Tests::CState::f_StartListen(CNetAddress const &_ListenAddress
 				pServerConnection->m_Actor = ConnectionInfo.f_Accept
 					(
 						Protocol
-						, pState->m_ProcessingActor / [pState, pServerConnection, pDeleted = pServerConnection->m_pDeleted](TCAsyncResult<CActorSubscription> &&_Callback)
+						, pState->m_ProcessingActor / [pState, pServerConnection](TCAsyncResult<CActorSubscription> &&_Callback)
 						{
 							DMibLock(pState->m_Lock);
-							if (_Callback && !*pDeleted)
+							if (_Callback && !pServerConnection->m_bDisconnected)
 								pServerConnection->m_CallbacksReference = fg_Move(*_Callback);
 						}
 					)
@@ -788,9 +811,26 @@ void CWebsocket_Tests::CState::f_Connect(CStr const &_Address, FVirtualSocketFac
 	;
 }
 
-CWebsocket_Tests::CPriorityState::CServerConnection::~CServerConnection()
+// The callbacks hold the connection, so removing it from the list doesn't end it
+void CWebsocket_Tests::CPriorityState::CServerConnection::f_Disconnect()
 {
-	m_pDeleted->f_Store(true);
+	m_bDisconnected = true;
+	m_CallbacksReference.f_Clear();
+	m_Actor.f_Clear();
+}
+
+void CWebsocket_Tests::CPriorityState::f_RemoveServerConnection(TCSharedPointer<CServerConnection> const &_pConnection)
+{
+	_pConnection->f_Disconnect();
+
+	for (auto iConnection = m_ServerConnections.f_GetIterator(); iConnection; ++iConnection)
+	{
+		if (*iConnection == _pConnection)
+		{
+			iConnection.f_Remove();
+			break;
+		}
+	}
 }
 
 void CWebsocket_Tests::CPriorityState::f_Clear(TCSharedPointer<CDefaultRunLoop> const &_pRunLoop)
@@ -801,6 +841,8 @@ void CWebsocket_Tests::CPriorityState::f_Clear(TCSharedPointer<CDefaultRunLoop> 
 	m_ClientSocket.f_Clear();
 	m_ClientActor.f_Clear();
 	m_ListenCallbackReference.f_Clear();
+	for (auto &pConnection : m_ServerConnections)
+		pConnection->f_Disconnect();
 	m_ServerConnections.f_Clear();
 	if (m_ServerActor)
 	{
@@ -825,8 +867,11 @@ uint16 CWebsocket_Tests::CPriorityState::f_StartListen(CNetAddress const &_Liste
 			{
 				CWebSocketNewServerConnection ConnectionInfo = fg_Move(_ConnectionInfo);
 				DMibLock(pState->m_Lock);
+				if (pState->m_bCleared)
+					co_return {};
 
-				CPriorityState::CServerConnection *pServerConnection = &pState->m_ServerConnections.f_Insert();
+				TCSharedPointer<CPriorityState::CServerConnection> pServerConnection = fg_Construct();
+				pState->m_ServerConnections.f_Insert(pServerConnection);
 
 				ConnectionInfo.m_fOnReceiveTextMessage = g_ActorFunctorWeak / [pState](CStr _Message) -> TCFuture<void>
 					{
@@ -835,27 +880,25 @@ uint16 CWebsocket_Tests::CPriorityState::f_StartListen(CNetAddress const &_Liste
 						pState->m_Event.f_Signal();
 
 						// Echo back with same priority (0) - the test is about client->server fragmentation
-						for (auto &Connection : pState->m_ServerConnections)
-							Connection.m_Actor(&CWebSocketActor::f_SendText, _Message + "Reply", 0).f_DiscardResult();
+						for (auto &pConnection : pState->m_ServerConnections)
+							pConnection->m_Actor(&CWebSocketActor::f_SendText, _Message + "Reply", 0).f_DiscardResult();
 
 						co_return {};
 					}
 				;
 
-				ConnectionInfo.m_fOnReceivePing = g_ActorFunctorWeak / [pState, pServerConnection, pDeleted = pServerConnection->m_pDeleted]
-					(TCSharedPointer<CIOByteVector const> _pApplicationData) -> TCFuture<void>
+				ConnectionInfo.m_fOnReceivePing = g_ActorFunctorWeak / [pState, pServerConnection](TCSharedPointer<CIOByteVector const> _pApplicationData) -> TCFuture<void>
 					{
 						// Automatically respond with pong
 						DMibLock(pState->m_Lock);
-						if (!*pDeleted && !pState->m_ServerConnections.f_IsEmpty())
+						if (!pServerConnection->m_bDisconnected && !pState->m_ServerConnections.f_IsEmpty())
 							pServerConnection->m_Actor(&CWebSocketActor::f_SendPong, _pApplicationData).f_DiscardResult();
 
 						co_return {};
 					}
 				;
 
-				ConnectionInfo.m_fOnClose = g_ActorFunctorWeak / [pState, pServerConnection, pDeleted = pServerConnection->m_pDeleted]
-					(EWebSocketStatus _Status, CStr _Message, EWebSocketCloseOrigin _Origin) -> TCFuture<void>
+				ConnectionInfo.m_fOnClose = g_ActorFunctorWeak / [pState, pServerConnection](EWebSocketStatus _Status, CStr _Message, EWebSocketCloseOrigin _Origin) -> TCFuture<void>
 					{
 						DMibLock(pState->m_Lock);
 						if (pState->m_bCleared)
@@ -869,8 +912,8 @@ uint16 CWebsocket_Tests::CPriorityState::f_StartListen(CNetAddress const &_Liste
 						if (_Status == EWebSocketStatus_ProtocolError)
 							pState->m_bProtocolError = true;
 
-						if (!*pDeleted)
-							pState->m_ServerConnections.f_Remove(*pServerConnection);
+						if (!pServerConnection->m_bDisconnected)
+							pState->f_RemoveServerConnection(pServerConnection);
 						pState->m_Event.f_Signal();
 
 						co_return {};
@@ -884,10 +927,10 @@ uint16 CWebsocket_Tests::CPriorityState::f_StartListen(CNetAddress const &_Liste
 				pServerConnection->m_Actor = ConnectionInfo.f_Accept
 					(
 						Protocol
-						, pState->m_ProcessingActor / [pState, pServerConnection, pDeleted = pServerConnection->m_pDeleted](TCAsyncResult<CActorSubscription> &&_Callback)
+						, pState->m_ProcessingActor / [pState, pServerConnection](TCAsyncResult<CActorSubscription> &&_Callback)
 						{
 							DMibLock(pState->m_Lock);
-							if (_Callback && !*pDeleted)
+							if (_Callback && !pServerConnection->m_bDisconnected)
 								pServerConnection->m_CallbacksReference = fg_Move(*_Callback);
 						}
 					)
@@ -1392,8 +1435,8 @@ void CWebsocket_Tests::fp_TestUnmaskedNegotiation(TCFunction<TCTuple<FVirtualSoc
 
 			{
 				DMibLock(pState->m_Lock);
-				for (auto &Connection : pState->m_ServerConnections)
-					Connection.m_Actor(&CWebSocketActor::f_SendText, "FromServer", 0) > Results;
+				for (auto &pConnection : pState->m_ServerConnections)
+					pConnection->m_Actor(&CWebSocketActor::f_SendText, "FromServer", 0) > Results;
 			}
 
 			fg_AllDone(Results).f_CallSync(RunLoopHelper.m_pRunLoop, g_Timeout / 3);
@@ -1576,7 +1619,7 @@ void CWebsocket_Tests::fp_TestImp
 				{
 					DMibLock(pState->m_Lock);
 					DMibAssertFalse(pState->m_ServerConnections.f_IsEmpty());
-					ServerSocket = pState->m_ServerConnections.f_GetFirst().m_Actor;
+					ServerSocket = pState->m_ServerConnections.f_GetFirst()->m_Actor;
 				}
 
 				CStopwatch IdleTime(true);
@@ -2813,7 +2856,7 @@ void CWebsocket_Tests::fp_TestSendSettlesOnTeardown(umint _FragmentationSize)
 			{
 				DMibLock(pState->m_Lock);
 				DMibAssertTrue(!pState->m_ServerConnections.f_IsEmpty());
-				ServerSocket = pState->m_ServerConnections.f_GetFirst().m_Actor;
+				ServerSocket = pState->m_ServerConnections.f_GetFirst()->m_Actor;
 			}
 			fg_Move(ServerSocket).f_Destroy().f_CallSync(RunLoopHelper.m_pRunLoop, g_Timeout / 3);
 		}
@@ -3187,8 +3230,8 @@ void CWebsocket_Tests::fp_TestRawPeerFrames()
 		TCSharedPointer<CIOByteVector const> pMessage = fg_Construct(fg_Move(Message));
 		{
 			DMibLock(pState->m_Lock);
-			for (auto &Connection : pState->m_ServerConnections)
-				Connection.m_Actor(&CWebSocketActor::f_SendBinary, pMessage, 0).f_DiscardResult();
+			for (auto &pConnection : pState->m_ServerConnections)
+				pConnection->m_Actor(&CWebSocketActor::f_SendBinary, pMessage, 0).f_DiscardResult();
 		}
 
 		// Time for the send to fill the socket buffers and stall with the rest queued
