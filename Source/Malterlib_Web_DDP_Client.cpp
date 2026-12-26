@@ -51,7 +51,7 @@ namespace NMib::NWeb
 		{
 			~CSubscription();
 
-			NStr::CStr const &f_GetID() const;
+			DMibReturnsPart() NStr::CStr const &f_GetID() const;
 
 			NConcurrency::TCActorFunctorWeak<NConcurrency::TCFuture<void> (ESubscriptionNotification _Notification, NEncoding::CEJsonSorted _Message)> m_fCallback;
 			ESubscriptionNotification m_NotifyOn;
@@ -73,7 +73,7 @@ namespace NMib::NWeb
 
 		struct CCollectionObservations
 		{
-			NStr::CStr const &f_GetID() const;
+			DMibReturnsPart() NStr::CStr const &f_GetID() const;
 
 			NContainer::TCLinkedList<CObservation> m_Observations;
 		};

@@ -92,7 +92,7 @@ namespace NMib::NWeb::NHTTP
 		void f_SetOutputMethod(COutputMethod &&_fOutputMethod);
 		void f_SetStatus(EStatus _Status, NStr::CStr const &_CustomReason = NStr::CStr(), EVersion _Version = EVersion_HTTP_1_1);
 
-		CStatusLine const &f_GetStatusLine() const;
+		DMibReturnsPart() CStatusLine const &f_GetStatusLine() const;
 
 		CGeneralFields &f_GetGeneralFields();
 		CResponseFields &f_GetResponseFields();

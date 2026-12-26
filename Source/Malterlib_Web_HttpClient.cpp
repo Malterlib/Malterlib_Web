@@ -160,7 +160,7 @@ namespace NMib::NWeb
 		{
 			~CRequest();
 
-			CStr const &f_GetID() const;
+			DMibReturnsPart() CStr const &f_GetID() const;
 
 			int64 m_ReadDataSize = -1;
 			uint64 m_WriteDoneBytes = 0;

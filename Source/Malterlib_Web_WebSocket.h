@@ -186,7 +186,7 @@ namespace NMib::NWeb
 			using NStorage::TCVariant<NContainer::CByteVector, NContainer::CSecureByteVector>::operator =;
 
 			umint f_GetLen() const;
-			uint8 const *f_GetArray() const;
+			DMibReturnsPart() uint8 const *f_GetArray() const;
 		};
 
 		struct CMessageBuffers

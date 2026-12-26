@@ -37,7 +37,7 @@ namespace NMib::NWeb::NHTTP
 		void f_Set(EVersion _Version, EMethod _Method, CURL const &_URI);
 
 		EMethod f_GetMethod() const;
-		CURL const &f_GetURI() const;
+		DMibReturnsPart() CURL const &f_GetURI() const;
 		EVersion f_GetVersion() const;
 
 	private:
@@ -58,7 +58,7 @@ namespace NMib::NWeb::NHTTP
 
 		EVersion f_GetVersion() const;
 		EStatus f_GetStatus() const;
-		NStr::CStr const &f_GetReasonPhrase() const;
+		DMibReturnsPart() NStr::CStr const &f_GetReasonPhrase() const;
 
 		void f_Set(EVersion _Version, EStatus _Status, NStr::CStr const &_CustomReason);
 
@@ -258,7 +258,7 @@ namespace NMib::NWeb::NHTTP
 		NStr::CStr f_GetLastModified() const;
 		NStr::CStr f_GetExtensionHeader() const;
 
-		NStr::CStr const *f_GetUnknownField(NStr::CStr const &_Field) const;
+		DMibReturnsPart() NStr::CStr const *f_GetUnknownField(NStr::CStr const &_Field) const;
 
 		void f_SetContentEncoding(NStr::CStr const &_Value);
 		void f_SetContentLanguage(NStr::CStr const &_Value);

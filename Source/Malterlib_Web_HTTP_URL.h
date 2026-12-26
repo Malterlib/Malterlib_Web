@@ -93,17 +93,17 @@ namespace NMib::NWeb::NHTTP
 
 		// Access an URL field:
 
-		NStr::CStr const &f_GetScheme() const;
-		NStr::CStr const &f_GetHost() const;
+		DMibReturnsPart() NStr::CStr const &f_GetScheme() const;
+		DMibReturnsPart() NStr::CStr const &f_GetHost() const;
 		uint16 f_GetPort() const;
 		uint16 f_GetPortFromScheme() const;
-		NStr::CStr const &f_GetUsername() const;
-		NStr::CStr const &f_GetPassword() const;
-		NContainer::TCVector<NStr::CStr> const &f_GetPath() const;
+		DMibReturnsPart() NStr::CStr const &f_GetUsername() const;
+		DMibReturnsPart() NStr::CStr const &f_GetPassword() const;
+		DMibReturnsPart() NContainer::TCVector<NStr::CStr> const &f_GetPath() const;
 		NStr::CStr f_GetFullPath() const;
 		NStr::CStr f_GetFullPathPercentEncoded(EEncodeFlag _Flags = EEncodeFlag_None) const;
-		NContainer::TCVector<CQueryEntry> const &f_GetQuery() const;
-		NStr::CStr const &f_GetFragment() const;
+		DMibReturnsPart() NContainer::TCVector<CQueryEntry> const &f_GetQuery() const;
+		DMibReturnsPart() NStr::CStr const &f_GetFragment() const;
 
 		// Set an URL field:
 
